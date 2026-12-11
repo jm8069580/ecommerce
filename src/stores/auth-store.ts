@@ -1,9 +1,12 @@
 import { create } from "zustand"
 import {
   authStorage,
+  changePassword as apiChangePassword,
+  forgotPassword as apiForgotPassword,
   getMe,
   login as apiLogin,
   register as apiRegister,
+  resetPassword as apiResetPassword,
   logout as apiLogout,
   type AuthUser,
 } from "@/lib/api"
@@ -17,6 +20,9 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  forgotPassword: (email: string) => Promise<string>
+  resetPassword: (token: string, newPassword: string) => Promise<string>
+  changePassword: (currentPassword: string, newPassword: string) => Promise<string>
 }
 
 export const useAuthStore = create<AuthState>((set) => {
@@ -64,6 +70,21 @@ export const useAuthStore = create<AuthState>((set) => {
     logout: async () => {
       await apiLogout()
       set({ user: null, status: "unauthenticated" })
+    },
+
+    forgotPassword: async (email) => {
+      const { message } = await apiForgotPassword(email)
+      return message
+    },
+
+    resetPassword: async (token, newPassword) => {
+      const { message } = await apiResetPassword(token, newPassword)
+      return message
+    },
+
+    changePassword: async (currentPassword, newPassword) => {
+      const { message } = await apiChangePassword(currentPassword, newPassword)
+      return message
     },
   }
 })

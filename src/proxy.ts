@@ -7,7 +7,7 @@ const protectedRoutes = ["/profile", "/checkout"]
 const adminRoutes = ["/admin"]
 
 // Routes only for guests (not logged in)
-const guestRoutes = ["/login", "/register"]
+const guestRoutes = ["/login", "/register", "/forgot-password", "/reset-password"]
 
 export function proxy(request: NextRequest) {
   const { nextUrl } = request

@@ -149,7 +149,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   let response = await doFetch()
 
-  if (response.status === 401 && path !== "/auth/login" && path !== "/auth/refresh") {
+  if (
+    response.status === 401 &&
+    path !== "/auth/login" &&
+    path !== "/auth/refresh" &&
+    path !== "/auth/register" &&
+    path !== "/auth/forgot-password" &&
+    path !== "/auth/reset-password"
+  ) {
     const refreshed = await tryRefresh()
     if (refreshed) {
       const newToken = authStorage.getAccessToken()
@@ -219,6 +226,33 @@ export async function register(
 
 export async function getMe(): Promise<AuthUser> {
   return request<AuthUser>("/auth/me")
+}
+
+export async function forgotPassword(email: string): Promise<{ message: string }> {
+  return request<{ message: string }>("/auth/forgot-password", {
+    method: "POST",
+    body: { email },
+  })
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string
+): Promise<{ message: string }> {
+  return request<{ message: string }>("/auth/reset-password", {
+    method: "POST",
+    body: { token, newPassword },
+  })
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ message: string }> {
+  return request<{ message: string }>("/auth/change-password", {
+    method: "POST",
+    body: { currentPassword, newPassword },
+  })
 }
 
 export async function logout(): Promise<void> {

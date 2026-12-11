@@ -4,6 +4,8 @@ export interface Product {
   slug: string
   brand: string
   category: string
+  categoryId?: string
+  brandId?: string
   price: number
   originalPrice?: number
   images: string[]

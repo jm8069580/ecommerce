@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
-import { Search, Download, Eye, MoreHorizontal, RefreshCcw } from "lucide-react"
+import Link from "next/link"
+import { Search, Download, Eye, MoreHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -67,6 +68,31 @@ export default function AdminPaymentsPage() {
       return matchesSearch && matchesStatus
     })
   }, [orders, searchQuery, statusFilter])
+
+  const handleExport = () => {
+    const escapeCsv = (value: string) => `"${value.replaceAll('"', '""')}"`
+    const rows = [
+      ["Pedido", "Cliente", "Email", "Estado", "Pago", "Monto", "Fecha", "Sesion Stripe"],
+      ...filteredPayments.map((order) => [
+        order.orderNumber,
+        order.customer.name,
+        order.customer.email,
+        order.status,
+        order.paymentMethod,
+        order.total.toFixed(2),
+        order.createdAt,
+        order.stripeSessionId ?? "",
+      ]),
+    ]
+    const csv = rows.map((row) => row.map(escapeCsv).join(",")).join("\n")
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "pagos.csv"
+    link.click()
+    URL.revokeObjectURL(url)
+  }
 
   const totalRevenue = orders
     .filter((o) => o.status === "DELIVERED" || o.status === "CONFIRMED")
@@ -170,16 +196,12 @@ export default function AdminPaymentsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>
-                          <Eye className="mr-2 h-4 w-4" />
-                          Ver detalles
+                        <DropdownMenuItem asChild>
+                          <Link href={`/admin/orders/${order.id}`}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            Ver detalles
+                          </Link>
                         </DropdownMenuItem>
-                        {order.status === "DELIVERED" && (
-                          <DropdownMenuItem>
-                            <RefreshCcw className="mr-2 h-4 w-4" />
-                            Reembolsar
-                          </DropdownMenuItem>
-                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -202,7 +224,7 @@ export default function AdminPaymentsPage() {
             Administra los pagos y transacciones
           </p>
         </div>
-        <Button variant="outline">
+        <Button variant="outline" onClick={handleExport}>
           <Download className="mr-2 h-4 w-4" />
           Exportar
         </Button>

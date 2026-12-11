@@ -134,7 +134,11 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         `/admin/orders?${searchParams}`
       )
       set({
-        orders: data.orders,
+        // El API devuelve el estado en minuscula; la UI admin trabaja en mayuscula
+        orders: data.orders.map((order) => ({
+          ...order,
+          status: order.status.toUpperCase(),
+        })),
         ordersTotal: data.total,
         loading: false,
       })

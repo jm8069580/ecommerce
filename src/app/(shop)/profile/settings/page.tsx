@@ -1,8 +1,13 @@
 "use client"
 
-import { Save, Trash2 } from "lucide-react"
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
+import { Loader2, Save, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Separator } from "@/components/ui/separator"
@@ -24,8 +29,49 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useAuthStore } from "@/stores/auth-store"
+
+const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "La contraseña actual es requerida"),
+    newPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+    confirmPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Las contraseñas no coinciden",
+    path: ["confirmPassword"],
+  })
+
+type ChangePasswordFormData = z.infer<typeof changePasswordSchema>
 
 export default function SettingsPage() {
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const changePassword = useAuthStore((state) => state.changePassword)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<ChangePasswordFormData>({
+    resolver: zodResolver(changePasswordSchema),
+  })
+
+  const onChangePassword = async (data: ChangePasswordFormData) => {
+    setPasswordSuccess(null)
+    setPasswordError(null)
+    try {
+      const message = await changePassword(data.currentPassword, data.newPassword)
+      setPasswordSuccess(message)
+      reset()
+    } catch (err) {
+      setPasswordError(
+        err instanceof Error ? err.message : "No se pudo cambiar la contraseña"
+      )
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -34,6 +80,78 @@ export default function SettingsPage() {
           Administra las preferencias de tu cuenta
         </p>
       </div>
+
+      {/* Change Password */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Cambiar contraseña</CardTitle>
+          <CardDescription>
+            Actualiza la contraseña de tu cuenta
+          </CardDescription>
+        </CardHeader>
+        <form onSubmit={handleSubmit(onChangePassword)}>
+          <CardContent className="space-y-4">
+            {passwordError && (
+              <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+                {passwordError}
+              </div>
+            )}
+            {passwordSuccess && (
+              <div className="rounded-md bg-green-500/15 p-3 text-sm text-green-700 dark:text-green-400">
+                {passwordSuccess}
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="currentPassword">Contraseña actual</Label>
+              <Input
+                id="currentPassword"
+                type="password"
+                placeholder="••••••••"
+                {...register("currentPassword")}
+              />
+              {errors.currentPassword && (
+                <p className="text-sm text-destructive">{errors.currentPassword.message}</p>
+              )}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">Nueva contraseña</Label>
+                <Input
+                  id="newPassword"
+                  type="password"
+                  placeholder="••••••••"
+                  {...register("newPassword")}
+                />
+                {errors.newPassword && (
+                  <p className="text-sm text-destructive">{errors.newPassword.message}</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirmar contraseña</Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="••••••••"
+                  {...register("confirmPassword")}
+                />
+                {errors.confirmPassword && (
+                  <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
+                )}
+              </div>
+            </div>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Guardando...
+                </>
+              ) : (
+                "Cambiar contraseña"
+              )}
+            </Button>
+          </CardContent>
+        </form>
+      </Card>
 
       {/* Notifications */}
       <Card>
