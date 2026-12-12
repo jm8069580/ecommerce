@@ -20,7 +20,7 @@ env:
 
 jobs:
   quality:
-    name: Calidad (lint, typecheck, build)
+    name: Calidad (lint, typecheck, test, build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +34,8 @@ jobs:
         run: npm run lint
       - name: Typecheck
         run: npm run typecheck
+      - name: Tests unitarios + cobertura (umbral ratchet)
+        run: npm run test:cov
       - name: Build
         run: npm run build
       # Los e2e de Playwright requieren basictech-api corriendo (repo
