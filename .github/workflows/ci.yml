@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DATABASE_URL: postgresql://ci:ci@localhost:5432/basictech_shop_ci
+  NEXT_PUBLIC_API_URL: http://localhost:3001
+  NODE_VERSION: "20"
+
+jobs:
+  quality:
+    name: Calidad (lint, typecheck, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      # Los e2e de Playwright requieren basictech-api corriendo (repo
+      # separado); se ejecutan en local con ambos repos levantados
+      # (ver playwright.config.ts). Pendiente moverlos a CI cuando
+      # el backend pueda levantarse como servicio en este workflow.
+
+  security:
+    name: Seguridad (auditoria de dependencias)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      # No bloqueante por ahora: hay vulnerabilidades conocidas pendientes
+      # de la fase de seguridad. Pasar a bloqueante al cerrar esa fase.
+      - name: npm audit (solo reporte)
+        continue-on-error: true
+        run: npm audit --audit-level=high

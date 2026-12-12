@@ -78,6 +78,19 @@ npm run dev
 | `npm run build` | Genera build de producción |
 | `npm run start` | Inicia servidor de producción |
 | `npm run lint` | Ejecuta ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+
+## Calidad
+
+- **CI** (`.github/workflows/ci.yml`): en cada push/PR a `master` — `lint`, `typecheck`
+  y `build`; job de seguridad con `npm audit` en modo reporte hasta cerrar la fase de
+  seguridad. Los e2e de Playwright requieren `basictech-api` levantado (repo separado)
+  y se ejecutan en local con ambos repos arriba.
+- **Hooks locales** (husky + lint-staged): `pre-commit` lintea lo staged con `--fix`;
+  `pre-push` corre lint + typecheck.
+- **Dependabot**: dependencias npm y actions, revisión semanal.
+- Plan de calidad completo (criterios ISO/IEC 25010 medibles, línea base y fases):
+  [docs/PLAN-CALIDAD.md](./docs/PLAN-CALIDAD.md).
 
 ## Estructura del Proyecto
 
