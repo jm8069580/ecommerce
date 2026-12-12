@@ -10,6 +10,16 @@
 | `/cart` | Carrito de compras | No |
 | `/login` | Inicio de sesion | Solo invitados |
 | `/register` | Registro de usuario | Solo invitados |
+| `/about` | Sobre Nosotros | No |
+| `/contact` | Contacto | No |
+| `/faq` | Preguntas Frecuentes | No |
+| `/help` | Redirige a `/faq` | No |
+| `/shipping` | Envios y Entregas | No |
+| `/returns` | Devoluciones | No |
+| `/warranty` | Garantia | No |
+| `/terms` | Terminos y Condiciones | No |
+| `/privacy` | Politica de Privacidad | No |
+| `/cookies` | Politica de Cookies | No |
 
 ## Paginas de Checkout
 
@@ -149,9 +159,9 @@ src/app/
 
 | Categoria | Cantidad |
 |-----------|----------|
-| Paginas Publicas | 6 |
+| Paginas Publicas | 16 |
 | Paginas Checkout | 3 |
 | Paginas Perfil | 7 |
 | Paginas Admin | 7 |
-| **Total Paginas** | **23** |
+| **Total Paginas** | **33** |
 | API Routes | 15 |

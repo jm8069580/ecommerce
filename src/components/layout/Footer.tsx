@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from "lucide-react"
+import { Mail, Phone, MapPin } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 
 const footerLinks = {
@@ -14,8 +14,6 @@ const footerLinks = {
   empresa: [
     { name: "Sobre Nosotros", href: "/about" },
     { name: "Contacto", href: "/contact" },
-    { name: "Blog", href: "/blog" },
-    { name: "Trabaja con Nosotros", href: "/careers" },
   ],
   ayuda: [
     { name: "Centro de Ayuda", href: "/help" },
@@ -47,20 +45,6 @@ export function Footer() {
             <p className="mt-4 text-sm text-muted-foreground">
               Tu tienda de tecnologia de confianza. Los mejores productos de computacion a los mejores precios.
             </p>
-            <div className="mt-4 flex gap-3">
-              <Link href="#" className="text-muted-foreground hover:text-foreground">
-                <Facebook className="h-5 w-5" />
-              </Link>
-              <Link href="#" className="text-muted-foreground hover:text-foreground">
-                <Twitter className="h-5 w-5" />
-              </Link>
-              <Link href="#" className="text-muted-foreground hover:text-foreground">
-                <Instagram className="h-5 w-5" />
-              </Link>
-              <Link href="#" className="text-muted-foreground hover:text-foreground">
-                <Youtube className="h-5 w-5" />
-              </Link>
-            </div>
           </div>
 
           {/* Products */}
