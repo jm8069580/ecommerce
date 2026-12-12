@@ -4,6 +4,17 @@ const ACCESS_TOKEN_KEY = "bts_access_token"
 const REFRESH_TOKEN_KEY = "bts_refresh_token"
 const USER_KEY = "bts_user"
 
+export interface UserPreferences {
+  emailNotifications: boolean
+  promoNotifications: boolean
+  productNotifications: boolean
+  cartReminders: boolean
+  preferredLanguage: string
+  preferredCurrency: string
+  searchHistory: boolean
+  publicProfile: boolean
+}
+
 export interface AuthUser {
   id: string
   name: string
@@ -12,6 +23,7 @@ export interface AuthUser {
   avatar: string | null
   role: string
   status: string
+  preferences?: UserPreferences
 }
 
 export interface AuthResponse {

@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -30,6 +31,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useAuthStore } from "@/stores/auth-store"
+import { api, type UserPreferences } from "@/lib/api"
 
 const changePasswordSchema = z
   .object({
@@ -45,6 +47,97 @@ const changePasswordSchema = z
 type ChangePasswordFormData = z.infer<typeof changePasswordSchema>
 
 export default function SettingsPage() {
+  const router = useRouter()
+  const user = useAuthStore((state) => state.user)
+  const init = useAuthStore((state) => state.init)
+  const logout = useAuthStore((state) => state.logout)
+
+  const [preferences, setPreferences] = useState<UserPreferences>({
+    emailNotifications: true,
+    promoNotifications: true,
+    productNotifications: false,
+    cartReminders: true,
+    preferredLanguage: "es",
+    preferredCurrency: "usd",
+    searchHistory: true,
+    publicProfile: false,
+  })
+  const [settingsSuccess, setSettingsSuccess] = useState<string | null>(null)
+  const [settingsError, setSettingsError] = useState<string | null>(null)
+  const [savingPrefs, setSavingPrefs] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [accountError, setAccountError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (user?.preferences) {
+      setPreferences(user.preferences)
+    }
+  }, [user?.preferences])
+
+  const updatePreference = <K extends keyof UserPreferences>(
+    key: K,
+    value: UserPreferences[K]
+  ) => {
+    setPreferences((prev) => ({ ...prev, [key]: value }))
+    setSettingsSuccess(null)
+  }
+
+  const handleSavePreferences = async () => {
+    setSettingsSuccess(null)
+    setSettingsError(null)
+    setSavingPrefs(true)
+    try {
+      await api.patch<UserPreferences>("/auth/me/preferences", preferences)
+      setSettingsSuccess("Preferencias guardadas correctamente")
+      await init()
+    } catch (err) {
+      setSettingsError(
+        err instanceof Error ? err.message : "No se pudieron guardar las preferencias"
+      )
+    } finally {
+      setSavingPrefs(false)
+    }
+  }
+
+  const handleDownloadData = async () => {
+    setAccountError(null)
+    setDownloading(true)
+    try {
+      const data = await api.get<unknown>("/auth/me/download")
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json",
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.download = "basictech-mis-datos.json"
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setAccountError(
+        err instanceof Error ? err.message : "No se pudieron descargar tus datos"
+      )
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const handleDeleteAccount = async () => {
+    setAccountError(null)
+    setDeleting(true)
+    try {
+      await api.delete("/auth/me")
+      await logout()
+      router.push("/")
+    } catch (err) {
+      setAccountError(
+        err instanceof Error ? err.message : "No se pudo eliminar la cuenta"
+      )
+      setDeleting(false)
+    }
+  }
+
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null)
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const changePassword = useAuthStore((state) => state.changePassword)
@@ -169,7 +262,12 @@ export default function SettingsPage() {
                 Recibe actualizaciones de tus pedidos por email
               </p>
             </div>
-            <Switch defaultChecked />
+            <Switch
+              checked={preferences.emailNotifications}
+              onCheckedChange={(checked) =>
+                updatePreference("emailNotifications", checked)
+              }
+            />
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -179,7 +277,12 @@ export default function SettingsPage() {
                 Recibe ofertas exclusivas y descuentos
               </p>
             </div>
-            <Switch defaultChecked />
+            <Switch
+              checked={preferences.promoNotifications}
+              onCheckedChange={(checked) =>
+                updatePreference("promoNotifications", checked)
+              }
+            />
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -189,7 +292,12 @@ export default function SettingsPage() {
                 Enterate de nuevos productos y lanzamientos
               </p>
             </div>
-            <Switch />
+            <Switch
+              checked={preferences.productNotifications}
+              onCheckedChange={(checked) =>
+                updatePreference("productNotifications", checked)
+              }
+            />
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -199,7 +307,12 @@ export default function SettingsPage() {
                 Recibe recordatorios de productos en tu carrito
               </p>
             </div>
-            <Switch defaultChecked />
+            <Switch
+              checked={preferences.cartReminders}
+              onCheckedChange={(checked) =>
+                updatePreference("cartReminders", checked)
+              }
+            />
           </div>
         </CardContent>
       </Card>
@@ -216,7 +329,12 @@ export default function SettingsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Idioma</Label>
-              <Select defaultValue="es">
+              <Select
+                value={preferences.preferredLanguage}
+                onValueChange={(value) =>
+                  updatePreference("preferredLanguage", value)
+                }
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -228,13 +346,19 @@ export default function SettingsPage() {
             </div>
             <div className="space-y-2">
               <Label>Moneda</Label>
-              <Select defaultValue="usd">
+              <Select
+                value={preferences.preferredCurrency}
+                onValueChange={(value) =>
+                  updatePreference("preferredCurrency", value)
+                }
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="usd">Dolares ($)</SelectItem>
                   <SelectItem value="pen">Soles (S/)</SelectItem>
+                  <SelectItem value="eur">Euros (€)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -258,7 +382,12 @@ export default function SettingsPage() {
                 Guardar historial de busquedas para mejorar recomendaciones
               </p>
             </div>
-            <Switch defaultChecked />
+            <Switch
+              checked={preferences.searchHistory}
+              onCheckedChange={(checked) =>
+                updatePreference("searchHistory", checked)
+              }
+            />
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -268,7 +397,12 @@ export default function SettingsPage() {
                 Permitir que otros usuarios vean tu perfil
               </p>
             </div>
-            <Switch />
+            <Switch
+              checked={preferences.publicProfile}
+              onCheckedChange={(checked) =>
+                updatePreference("publicProfile", checked)
+              }
+            />
           </div>
         </CardContent>
       </Card>
@@ -282,6 +416,11 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {accountError && (
+            <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+              {accountError}
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <div>
               <p className="font-medium">Descargar mis datos</p>
@@ -289,7 +428,20 @@ export default function SettingsPage() {
                 Descarga una copia de todos tus datos
               </p>
             </div>
-            <Button variant="outline">Descargar</Button>
+            <Button
+              variant="outline"
+              onClick={handleDownloadData}
+              disabled={downloading}
+            >
+              {downloading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Descargando...
+                </>
+              ) : (
+                "Descargar"
+              )}
+            </Button>
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -316,8 +468,12 @@ export default function SettingsPage() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                    Eliminar cuenta
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={handleDeleteAccount}
+                    disabled={deleting}
+                  >
+                    {deleting ? "Eliminando..." : "Eliminar cuenta"}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -327,11 +483,27 @@ export default function SettingsPage() {
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end">
-        <Button>
-          <Save className="mr-2 h-4 w-4" />
-          Guardar Cambios
-        </Button>
+      <div className="space-y-3">
+        {settingsError && (
+          <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+            {settingsError}
+          </div>
+        )}
+        {settingsSuccess && (
+          <div className="rounded-md bg-green-500/15 p-3 text-sm text-green-700 dark:text-green-400">
+            {settingsSuccess}
+          </div>
+        )}
+        <div className="flex justify-end">
+          <Button onClick={handleSavePreferences} disabled={savingPrefs}>
+            {savingPrefs ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
+            Guardar Cambios
+          </Button>
+        </div>
       </div>
     </div>
   )
