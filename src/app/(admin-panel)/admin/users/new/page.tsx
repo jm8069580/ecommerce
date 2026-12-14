@@ -19,12 +19,13 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { api } from "@/lib/api"
+import { strongPasswordSchema } from "@/lib/password-policy"
 
 const userSchema = z.object({
   name: z.string().min(1, "El nombre es requerido"),
   email: z.string().email("Email invalido"),
   phone: z.string().optional(),
-  password: z.string().min(6, "La contrasena debe tener al menos 6 caracteres"),
+  password: strongPasswordSchema,
   role: z.enum(["customer", "admin"]),
 })
 

@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button"
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = React.useState(false)
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
+  // "mounted" sin efecto: false en el servidor (primer render) y true en
+  // el cliente, para evitar el mismatch de hidratación del tema.
+  const mounted = React.useSyncExternalStore(
+    React.useCallback(() => () => {}, []),
+    () => true,
+    () => false,
+  )
 
   if (!mounted) {
     return (

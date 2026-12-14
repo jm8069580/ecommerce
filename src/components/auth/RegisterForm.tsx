@@ -23,12 +23,13 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
+import { strongPasswordSchema } from "@/lib/password-policy"
 import { useAuthStore } from "@/stores/auth-store"
 
 const registerSchema = z.object({
   name: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
   email: z.string().email("Email inválido"),
-  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+  password: strongPasswordSchema,
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Las contraseñas no coinciden",

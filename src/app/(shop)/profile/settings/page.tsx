@@ -32,12 +32,13 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useAuthStore } from "@/stores/auth-store"
 import { api, type UserPreferences } from "@/lib/api"
+import { strongPasswordSchema } from "@/lib/password-policy"
 
 const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "La contraseña actual es requerida"),
-    newPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
-    confirmPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+    newPassword: strongPasswordSchema,
+    confirmPassword: strongPasswordSchema,
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Las contraseñas no coinciden",
@@ -71,6 +72,9 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (user?.preferences) {
+      // Sincroniza el store externo (usuario autenticado) con el estado
+      // local del formulario al montar y cuando cambia el usuario.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPreferences(user.preferences)
     }
   }, [user?.preferences])

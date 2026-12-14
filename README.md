@@ -85,8 +85,10 @@ npm run dev
 ## Calidad
 
 - **CI** (`.github/workflows/ci.yml`): en cada push/PR a `master` — `lint`, `typecheck`,
-  `test:cov` (Vitest con umbral de cobertura) y `build`; job de seguridad con
-  `npm audit` en modo reporte hasta cerrar la fase de seguridad. Los e2e de Playwright
+  `test:cov` (Vitest con umbral de cobertura) y `build`; job de seguridad **bloqueante**
+  con `npm audit --audit-level=high` (Fase 3 cerrada el 14/12/2026: 0 vulnerabilidades).
+  La app manda security headers + CSP desde `next.config.ts` y exige contraseña
+  fuerte (`src/lib/password-policy.ts`) al registrarse, resetear o cambiar la clave. Los e2e de Playwright
   requieren `basictech-api` levantado (repo separado) y se ejecutan en local con ambos
   repos arriba.
 - **Hooks locales** (husky + lint-staged): `pre-commit` lintea lo staged con `--fix`;

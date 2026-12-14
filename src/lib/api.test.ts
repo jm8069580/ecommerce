@@ -3,7 +3,13 @@ import {
   ApiError,
   api,
   authStorage,
+  changePassword,
+  forgotPassword,
+  getMe,
   login,
+  logout,
+  register,
+  resetPassword,
   type AuthResponse,
 } from "./api"
 
@@ -210,5 +216,108 @@ describe("api (cliente HTTP)", () => {
 
     expect(authStorage.getAccessToken()).toBe("access-1")
     expect(authStorage.getUser()?.email).toBe("juan@example.com")
+  })
+
+  it("usa data.error cuando el backend no manda message", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(400, { error: "Datos invalidos" }))
+
+    await expect(api.get("/products")).rejects.toMatchObject({
+      status: 400,
+      message: "Datos invalidos",
+    })
+  })
+
+  it("cae al mensaje generico si el cuerpo de error no es JSON", async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 500,
+      headers: {
+        get: (name: string) =>
+          name.toLowerCase() === "content-type" ? "text/plain" : null,
+      },
+      json: async () => {
+        throw new Error("not json")
+      },
+    } as unknown as Response)
+
+    await expect(api.get("/products")).rejects.toMatchObject({
+      status: 500,
+      message: "Request failed with status 500",
+    })
+  })
+
+  it("devuelve undefined si la respuesta exitosa no es JSON", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 204,
+      headers: { get: () => "text/plain" },
+      json: async () => {
+        throw new Error("sin cuerpo")
+      },
+    } as unknown as Response)
+
+    await expect(api.get("/ping")).resolves.toBeUndefined()
+  })
+
+  it("put/patch/delete/upload usan el metodo y cuerpo correctos", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { ok: true }))
+
+    await api.put("/config", { a: 1 })
+    await api.patch("/auth/me/preferences", { emailNotifications: false })
+    await api.delete("/addresses/1")
+    const formData = new FormData()
+    formData.set("image", new Blob(["x"]), "x.png")
+    await api.upload("/upload", formData)
+
+    const methods = fetchMock.mock.calls.map(
+      ([, init]) => (init as RequestInit).method,
+    )
+    expect(methods).toEqual(["PUT", "PATCH", "DELETE", "POST"])
+    const uploadInit = fetchMock.mock.calls[3][1] as RequestInit
+    expect(uploadInit.body).toBe(formData)
+  })
+
+  it("register guarda la sesion y getMe pide el usuario actual", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, authResponse()))
+    await register("Juan Perez", "juan@example.com", "Clave123")
+    expect(authStorage.getAccessToken()).toBe("access-1")
+
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: "user-1" }))
+    const me = await getMe()
+    expect(me.id).toBe("user-1")
+    const url = String(fetchMock.mock.calls[1][0])
+    expect(url).toContain("/auth/me")
+  })
+
+  it("forgot/reset/change-password pegan a sus endpoints", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { message: "ok" }))
+
+    await expect(forgotPassword("juan@example.com")).resolves.toEqual({
+      message: "ok",
+    })
+    await expect(resetPassword("tok", "Clave123")).resolves.toEqual({
+      message: "ok",
+    })
+    await expect(
+      changePassword("Clave123", "NuevaClave123"),
+    ).resolves.toEqual({ message: "ok" })
+
+    const urls = fetchMock.mock.calls.map(([url]) => String(url))
+    expect(urls[0]).toContain("/auth/forgot-password")
+    expect(urls[1]).toContain("/auth/reset-password")
+    expect(urls[2]).toContain("/auth/change-password")
+  })
+
+  it("logout limpia la sesion y notifica unauthorized", async () => {
+    authStorage.setAuth(authResponse())
+    const dispatchSpy = vi.spyOn(window, "dispatchEvent")
+
+    await logout()
+
+    expect(authStorage.getAccessToken()).toBeNull()
+    const eventTypes = dispatchSpy.mock.calls.map(
+      ([event]) => (event as Event).type,
+    )
+    expect(eventTypes).toContain("bts:unauthorized")
   })
 })

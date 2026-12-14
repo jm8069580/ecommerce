@@ -24,6 +24,11 @@ Auth en el frontend:
 - `src/components/providers/AuthProvider.tsx` llama `init()` al montar (reemplaza a SessionProvider/NextAuth).
 - Tokens en `localStorage` (`bts_access_token`, `bts_refresh_token`, `bts_user`); cookies `auth_token`/`auth_role` solo para el guard de rutas en `src/proxy.ts`.
 
+Seguridad (Fase 3, 14/12/2026):
+- Headers de seguridad + CSP en `next.config.ts` (`poweredByHeader: false`); la CSP lee el API desde `NEXT_PUBLIC_API_URL`.
+- Contraseña fuerte al crear/cambiar (`src/lib/password-policy.ts`: ≥8, mayúscula, minúscula, dígito, máx. 72) en registro, reset, settings y alta de usuarios admin — espejo de la política del backend. El login no la exige (cuentas previas, p. ej. el seed admin, deben poder ingresar).
+- `npm audit --audit-level=high` bloqueante en CI (0 vulnerabilidades al cerrar la fase).
+
 ### Component Organization
 ```
 src/components/

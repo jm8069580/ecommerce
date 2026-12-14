@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { strongPasswordSchema } from "@/lib/password-policy"
 import { useAuthStore } from "@/stores/auth-store"
 
 const resetSchema = z
   .object({
-    newPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
-    confirmPassword: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+    newPassword: strongPasswordSchema,
+    confirmPassword: strongPasswordSchema,
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Las contraseñas no coinciden",

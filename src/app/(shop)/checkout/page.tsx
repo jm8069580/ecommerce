@@ -35,17 +35,18 @@ export default function CheckoutPage() {
     }
   }, [status, fetchAddresses])
 
-  useEffect(() => {
-    if (addresses.length > 0 && !selectedAddressId) {
-      const defaultAddr = addresses.find((a) => a.isDefault)
-      setSelectedAddressId(defaultAddr?.id ?? addresses[0].id)
-    }
-  }, [addresses, selectedAddressId])
+  // Dirección efectiva: la elegida por el usuario o, si aún no eligió,
+  // la predeterminada (o la primera). Derivada al renderizar, sin efecto.
+  const effectiveSelectedAddressId =
+    selectedAddressId ||
+    addresses.find((a) => a.isDefault)?.id ||
+    addresses[0]?.id ||
+    ""
 
-  const selectedAddress = addresses.find((a) => a.id === selectedAddressId)
+  const selectedAddress = addresses.find((a) => a.id === effectiveSelectedAddressId)
 
   const handleNext = () => {
-    if (currentStep === 1 && !selectedAddressId) return
+    if (currentStep === 1 && !effectiveSelectedAddressId) return
     if (currentStep < 3) setCurrentStep(currentStep + 1)
   }
 
@@ -66,7 +67,7 @@ export default function CheckoutPage() {
           image: item.product.images?.[0],
         })),
         customerEmail: user.email,
-        shippingAddressId: selectedAddressId || undefined,
+        shippingAddressId: effectiveSelectedAddressId || undefined,
       })
 
       if (data.url) {
@@ -201,7 +202,7 @@ export default function CheckoutPage() {
                   </Card>
                 ) : (
                   <RadioGroup
-                    value={selectedAddressId}
+                    value={effectiveSelectedAddressId}
                     onValueChange={setSelectedAddressId}
                     className="space-y-3"
                   >
@@ -324,7 +325,7 @@ export default function CheckoutPage() {
               {currentStep < 3 ? (
                 <Button
                   onClick={handleNext}
-                  disabled={currentStep === 1 && !selectedAddressId}
+                  disabled={currentStep === 1 && !effectiveSelectedAddressId}
                 >
                   Continuar
                 </Button>

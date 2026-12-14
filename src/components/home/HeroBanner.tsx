@@ -50,14 +50,15 @@ const slides = [
 ]
 
 export function HeroBanner() {
-  const plugin = React.useRef(
+  // Instancia estable del plugin creada una sola vez (sin leer refs en render).
+  const [plugin] = React.useState(() =>
     Autoplay({ delay: 5000, stopOnInteraction: true })
   )
 
   return (
     <section className="relative">
       <Carousel
-        plugins={[plugin.current]}
+        plugins={[plugin]}
         className="w-full"
         opts={{
           loop: true,
