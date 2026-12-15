@@ -63,7 +63,7 @@ export function OrderSummary({ items }: OrderSummaryProps) {
             <div className="flex items-center gap-2">
               <Tag className="h-4 w-4 text-green-600" />
               <span className="text-sm font-medium">{appliedCode}</span>
-              <span className="text-sm text-green-600">
+              <span className="text-sm text-green-700">
                 -$ {discount.toFixed(2)}
               </span>
             </div>
@@ -119,7 +119,7 @@ export function OrderSummary({ items }: OrderSummaryProps) {
           <span>$ {subtotal.toFixed(2)}</span>
         </div>
         {discount > 0 && (
-          <div className="flex justify-between text-sm text-green-600">
+          <div className="flex justify-between text-sm text-green-700">
             <span>Descuento</span>
             <span>-$ {discount.toFixed(2)}</span>
           </div>

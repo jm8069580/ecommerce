@@ -2,7 +2,11 @@ import { Truck, RotateCcw, ShieldCheck } from "lucide-react"
 
 export function TopBar() {
   return (
-    <div className="bg-primary text-primary-foreground">
+    <div
+      className="bg-primary text-primary-foreground"
+      role="region"
+      aria-label="Informacion de envio y confianza"
+    >
       <div className="container mx-auto px-4">
         <div className="flex h-9 items-center justify-between text-xs">
           <div className="flex items-center gap-1">

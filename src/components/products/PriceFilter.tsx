@@ -72,6 +72,7 @@ export function PriceFilter({
                 </span>
                 <Input
                   type="number"
+                  aria-label="Precio minimo"
                   value={priceRange[0]}
                   onChange={handleMinChange}
                   className="pl-7 h-9 text-sm"
@@ -89,6 +90,7 @@ export function PriceFilter({
                 </span>
                 <Input
                   type="number"
+                  aria-label="Precio maximo"
                   value={priceRange[1]}
                   onChange={handleMaxChange}
                   className="pl-7 h-9 text-sm"

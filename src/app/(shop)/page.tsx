@@ -6,6 +6,7 @@ import { BrandSection } from "@/components/home/BrandSection"
 export default function HomePage() {
   return (
     <>
+      <h1 className="sr-only">BasicTechShop - Tienda de tecnologia</h1>
       <HeroBanner />
       <CategoryGrid />
       <FeaturedProducts />

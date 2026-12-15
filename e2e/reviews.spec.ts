@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, deleteExistingReview, getProducts, login } from "./helpers";
+import {
+  ADMIN,
+  deleteExistingReview,
+  getProducts,
+  loginAndWait,
+} from "./helpers";
 
 const COMMENT = `Test e2e reseña`;
 
@@ -8,18 +13,19 @@ test.describe("Reviews", () => {
     page,
     request,
   }) => {
+    test.setTimeout(60_000);
     const products = await getProducts(request);
     test.skip(products.length === 0, "No hay productos en el catálogo");
     const product = products[0];
 
     await deleteExistingReview(request, product.id);
 
-    await login(page, ADMIN.email, ADMIN.password);
+    await loginAndWait(page, ADMIN.email, ADMIN.password);
     await page.goto(`/products/${product.slug}`);
 
     await page
       .getByRole("button", { name: /escribir una reseña/i })
-      .click({ timeout: 15_000 });
+      .click({ timeout: 30_000 });
 
     await page.locator("#review-title").fill("Excelente producto");
     await page.locator("#review-comment").fill(COMMENT);

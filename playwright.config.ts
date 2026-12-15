@@ -22,6 +22,18 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    // Fase 4: viewport movil (Pixel 7, motor Chromium) sobre toda la suite.
+    {
+      name: "mobile-chrome",
+      use: { ...devices["Pixel 7"] },
+    },
+    // Fase 4: segundo navegador solo para el smoke (suite completa en
+    // Firefox triplicaria el tiempo sin senal proporcional).
+    {
+      name: "firefox-smoke",
+      testMatch: "**/smoke.spec.ts",
+      use: { ...devices["Desktop Firefox"] },
+    },
   ],
   webServer: [
     {

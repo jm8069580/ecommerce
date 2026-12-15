@@ -143,7 +143,10 @@ export default function AddressesPage() {
                   </div>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon" className="h-8 w-8" asChild>
-                      <Link href={`/profile/addresses/${address.id}/edit`}>
+                      <Link
+                        href={`/profile/addresses/${address.id}/edit`}
+                        aria-label="Editar direccion"
+                      >
                         <Pencil className="h-4 w-4" />
                       </Link>
                     </Button>
@@ -151,6 +154,7 @@ export default function AddressesPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-destructive"
+                      aria-label="Eliminar direccion"
                       onClick={() => setDeleteId(address.id)}
                     >
                       <Trash2 className="h-4 w-4" />

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -70,11 +70,15 @@ export default function SettingsPage() {
   const [deleting, setDeleting] = useState(false)
   const [accountError, setAccountError] = useState<string | null>(null)
 
+  // Una vez que el usuario edita una preferencia, un fetch tardio del
+  // store (init/refetch de /auth/me) no debe revertir su cambio: solo se
+  // sincroniza desde el store mientras el formulario esta intacto.
+  const preferencesEditedRef = useRef(false)
+
   useEffect(() => {
-    if (user?.preferences) {
+    if (user?.preferences && !preferencesEditedRef.current) {
       // Sincroniza el store externo (usuario autenticado) con el estado
-      // local del formulario al montar y cuando cambia el usuario.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // local del formulario al montar.
       setPreferences(user.preferences)
     }
   }, [user?.preferences])
@@ -83,6 +87,7 @@ export default function SettingsPage() {
     key: K,
     value: UserPreferences[K]
   ) => {
+    preferencesEditedRef.current = true
     setPreferences((prev) => ({ ...prev, [key]: value }))
     setSettingsSuccess(null)
   }

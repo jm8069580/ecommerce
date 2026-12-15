@@ -3,5 +3,10 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return (
+    <main>
+      <h1 className="sr-only">BasicTechShop</h1>
+      {children}
+    </main>
+  );
 }

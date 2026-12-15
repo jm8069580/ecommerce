@@ -45,6 +45,10 @@ export function ProductGrid({
         </div>
       )}
 
+      {/* Nivel de heading para las tarjetas (h3): en movil el aside de
+          filtros (h2) no renderiza, sin este h2 habria salto h1 -> h3. */}
+      <h2 className="sr-only">Catalogo de productos</h2>
+
       {/* Loading State */}
       {loading ? (
         <div
