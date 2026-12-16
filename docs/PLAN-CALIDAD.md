@@ -16,14 +16,14 @@ las evidencias exigidas y el estado por fase. Se actualiza en cada cierre de fas
 
 | Característica ISO 25010 | Métrica / gate | Línea base | Meta |
 |---|---|---|---|
-| Adecuación funcional | Tests unitarios backend (Jest) | 144 tests, 18 suites (2026-12-14, Fase 4: +idempotencia de webhook) | Mantener los 15 services cubiertos |
+| Adecuación funcional | Tests unitarios backend (Jest) | 146 tests, 19 suites (2026-12-16, Fase 6: +health controller) | Mantener los 15 services cubiertos |
 | Adecuación funcional | Tests unitarios frontend (Vitest) | 47 tests, 6 archivos (2026-12-14, Fase 3: +política de contraseña y wrappers/errores del cliente API) | Sostener; sumar stores restantes |
 | Adecuación funcional | E2E de API backend (`test:e2e`, supertest + BD) | 20 tests (2026-12-14, Fase 4: +5 de checkout/webhook firmado con Mailpit) | Llevarlos a CI con servicio PostgreSQL |
 | Adecuación funcional | E2E Playwright (frontend) | 30 tests (2026-12-14, Fase 4: +admin, direcciones, checkout y accesibilidad) en Desktop Chrome y Pixel 7; smoke también en Firefox | Llevarlos a CI con servicios PostgreSQL/API; sumar WebKit |
 | Eficiencia de desempeño | Lighthouse / presupuesto de rendimiento | Sin medición | Medir y fijar presupuesto antes de deploy |
 | Compatibilidad | Navegadores probados en e2e | Chromium desktop + móvil (Pixel 7) con suite completa; Firefox con smoke (2026-12-14) | Agregar WebKit y suite completa en un segundo navegador |
 | Capacidad de interacción | Auditoría de accesibilidad (labels, foco, contraste) | axe en 5 pantallas críticas: **0 violaciones** en desktop y móvil (2026-12-14) | Ampliar a checkout/admin con sesión; revisión manual con lector de pantalla |
-| Fiabilidad | Health endpoint, logging estructurado, monitoreo de errores | Solo `GET /` scaffold; `console.*` en webhook | Health real + logger consistente + Sentry o equivalente |
+| Fiabilidad | Health endpoint, logging estructurado, monitoreo de errores | `GET /health` (API, verifica BD → 200/503) y `GET /api/health` (frontend); logger JSON estructurado en producción (Nest Logger en webhook); Sentry opcional por `SENTRY_DSN` + filtro de excepciones 5xx (2026-12-16) | Mantener; conectar un DSN real en producción |
 | Seguridad | `npm audit --audit-level=high` en CI | **Fase 3 cerrada (14/12/2026): frontend 0 vulns de cualquier nivel; backend 0 altas/críticas** (quedan 19 moderadas de tooling dev —glob/minimatch vía jest/@nestjs/cli—, que salen con el upgrade mayor de esas tools). Job **bloqueante** en ambos repos | 0 altas/críticas sostenido; limpiar moderadas dev en el próximo upgrade mayor |
 | Seguridad | Headers, CORS, rate limiting, contraseñas | Helmet en API + security headers/CSP en frontend (`next.config.ts`, sin `X-Powered-By`); CORS por `CORS_ORIGINS`/`APP_URL` (nunca `*` por defecto); throttler global 100 req/min y 10/min en auth sensible (5/min en forgot/reset); contraseña fuerte ≥8 con mayúscula, minúscula y dígito (máx. 72) en register/reset/change/admin; `ValidationPipe` con `forbidNonWhitelisted` | Mantener; sumar auditoría de accesibilidad en Fase 4 |
 | Mantenibilidad | Cobertura en `**/*.service.ts` (backend, 2026-12-12) | **95,65 % statements, 83,62 % ramas, 96,82 % funciones, 96,31 % líneas** | Ratchet: nunca bajar del umbral vigente |
@@ -89,9 +89,16 @@ Hooks locales (husky + lint-staged):
       routes/mock de Next en README, PRD, `PAGES.md`, `PLAN.md` y `DATA-MODEL.md`;
       en el backend se corrigieron el README (email SMTP real/Mailpit, conteo e2e de
       Fase 4) y la ruta al frontend en su `CLAUDE.md`.
-- [ ] **Fase 6 — Despliegue y mejora continua**: Docker de producción para ambas apps,
-      health endpoint real, logging estructurado y monitoreo; revisión mensual de
-      auditoría y subida gradual del umbral de cobertura (rutina **Mejorar**).
+- [x] **Fase 6 — Despliegue y mejora continua** (16/12/2026): Docker de producción
+      para ambas apps (`Dockerfile` multi-stage no-root + `.dockerignore` +
+      `docker-compose.prod.yml`; API aplica `prisma migrate deploy` al arrancar y
+      expone healthcheck; frontend Next `output: standalone`), health endpoint real
+      (`GET /health` en API con verificación de BD, `GET /api/health` en frontend),
+      logging estructurado (JSON por línea en producción vía `JsonLoggerService`,
+      legible en dev; webhook migrado a `Logger`) y monitoreo (Sentry opcional por
+      `SENTRY_DSN`, captura excepciones 5xx/no controladas). Rutina **Mejorar**:
+      revisión mensual de `npm audit`/Dependabot y subida gradual del umbral de
+      cobertura (ratchet) cuando la cobertura real lo supere con margen.
 
 ## Evidencias y mejora continua
 

@@ -50,6 +50,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Imagen standalone para Docker de producción (`node .next/standalone/server.js`).
+  output: "standalone",
   // No anunciar el framework (X-Powered-By).
   poweredByHeader: false,
   images: {
