@@ -83,8 +83,12 @@ Hooks locales (husky + lint-staged):
       race de preferencias en Ajustes, nombres/contraste/landmarks axe).
       Checklist de aceptación en `docs/CHECKLIST-ACEPTACION.md`; pendiente solo
       manual opcional: repetir Stripe/Cloudinary con claves reales.
-- [ ] **Fase 5 — Documentar**: actualizar PRD, `PAGES.md` y README del frontend a la
-      arquitectura Nest actual (eliminadas las secciones de API routes/mock de Next).
+- [x] **Fase 5 — Documentar** (15/12/2026): PRD, `PAGES.md`, README y `CLAUDE.md` del
+      frontend actualizados a la arquitectura Nest real (dos repos, JWT propio, 38
+      páginas y 53 endpoints Nest documentados), eliminadas las secciones de API
+      routes/mock de Next en README, PRD, `PAGES.md`, `PLAN.md` y `DATA-MODEL.md`;
+      en el backend se corrigieron el README (email SMTP real/Mailpit, conteo e2e de
+      Fase 4) y la ruta al frontend en su `CLAUDE.md`.
 - [ ] **Fase 6 — Despliegue y mejora continua**: Docker de producción para ambas apps,
       health endpoint real, logging estructurado y monitoreo; revisión mensual de
       auditoría y subida gradual del umbral de cobertura (rutina **Mejorar**).

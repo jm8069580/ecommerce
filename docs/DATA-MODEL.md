@@ -3,13 +3,16 @@
 ## Resumen de Requisitos
 
 - **Registro**: Auto-registro + Admin puede crear cuentas
-- **Auth**: Email/Password
+- **Auth**: Email/Password con JWT (access 15 min + refresh 7 días), gestionado por el backend Nest
 - **Inventario**: Simple (solo cantidad en stock por producto)
-- **Pedidos**: Basico (crear, historial, estados simples)
-- **Cupones**: No
-- **Resenas**: No
-- **Wishlist**: No
-- **Roles**: Admin, Moderador/Vendedor, Cliente
+- **Pedidos**: Ordenes completas con tax, descuento, cupon y sesion de Stripe
+- **Cupones**: Si (CRUD admin + validacion)
+- **Resenas**: Si (rating 1-5, una por usuario/producto, con summary)
+- **Wishlist**: Si (favoritos persistidos por usuario)
+- **Roles**: Admin, Moderador/Vendedor, Cliente (ver nota en Roles y Permisos)
+- **Configuracion de tienda**: Parametrizable por `.env` + tabla `store_config` (moneda, impuesto, envio, prefijo de orden)
+
+> Fuente de verdad del schema: `basictech-api/prisma/schema.prisma` (Prisma 7 / PostgreSQL). Este documento describe ese modelo; la API que lo expone es NestJS (sin API routes de Next en este repo).
 
 ---
 
@@ -68,6 +71,9 @@
 | avatar | String? | URL de imagen de perfil |
 | role | Enum | ADMIN, MODERATOR, CUSTOMER |
 | status | Enum | ACTIVE, INACTIVE, SUSPENDED |
+| emailNotifications / promoNotifications / productNotifications / cartReminders | Boolean | Preferencias de notificacion |
+| preferredLanguage / preferredCurrency | String | Defaults `es` / `usd` |
+| searchHistory / publicProfile | Boolean | Defaults `true` / `false` |
 
 ### Category (Categorias)
 | Campo | Tipo | Descripcion |
@@ -121,9 +127,13 @@
 | orderNumber | String | Numero visible (ORD-2024-001) |
 | status | Enum | Estado del pedido |
 | subtotal | Decimal | Suma de items |
-| shipping | Decimal | Costo de envio |
+| shipping | Decimal | Costo de envio (segun ShippingRate / umbral de envio gratis) |
+| tax | Decimal | Impuesto (ITBMS 7 % por defecto, parametrizable) |
+| discount | Decimal | Descuento por cupon aplicado |
 | total | Decimal | Total final |
-| paymentMethod | Enum | Metodo de pago usado |
+| paymentMethod | String | Metodo de pago (el flujo implementado es Stripe Checkout) |
+| stripeSessionId | String? | Unico; sesion de Stripe que origino la orden (idempotencia del webhook) |
+| couponId | String? | Cupon aplicado, si hubo |
 | notes | String? | Notas adicionales |
 
 ### OrderItem (Items del Pedido)
@@ -135,9 +145,58 @@
 | quantity | Int | Cantidad |
 | total | Decimal | price x quantity |
 
+### Coupon (Cupones)
+| Campo | Tipo | Descripcion |
+|-------|------|-------------|
+| id | cuid | Identificador unico |
+| code | String | Codigo unico (ej: `BIENVENIDA10`) |
+| discountType | Enum | PERCENTAGE o FIXED |
+| discountValue | Decimal | Porcentaje o monto fijo |
+| minSubtotal | Decimal? | Subtotal minimo para aplicar |
+| maxDiscount | Decimal? | Tope de descuento |
+| status | Enum | ACTIVE, INACTIVE, EXPIRED |
+| startsAt / endsAt | DateTime? | Vigencia |
+| usageLimit / usedCount | Int? / Int | Limite de usos y contador |
+
+### Review (Reseñas)
+| Campo | Tipo | Descripcion |
+|-------|------|-------------|
+| id | cuid | Identificador unico |
+| rating | Int | 1 a 5 |
+| title / comment | String? | Titulo y texto opcional |
+| userId + productId | String | Unicos en conjunto: una reseña por usuario y producto |
+
+### WishlistItem (Favoritos)
+| Campo | Tipo | Descripcion |
+|-------|------|-------------|
+| id | cuid | Identificador unico |
+| userId + productId | String | Unicos en conjunto: un favorito por usuario y producto |
+
+### StoreConfig (Configuracion de tienda)
+| Campo | Tipo | Descripcion |
+|-------|------|-------------|
+| key | String (@id) | Clave (`currency`, `taxRate`, `freeShippingThreshold`, ...) |
+| value | String | Valor |
+| updatedAt | DateTime | Ultima actualizacion |
+
+Fuentes de configuracion (en ese orden): variables `.env` del backend → tabla `store_config` → defaults del codigo.
+
+### ShippingRate (Tarifas de envio)
+| Campo | Tipo | Descripcion |
+|-------|------|-------------|
+| id | cuid | Identificador unico |
+| name | String | Nombre de la tarifa |
+| amount | Decimal | Costo de envio |
+| currency | String | Default `usd` |
+| minDays / maxDays | Int | Rango estimado de entrega |
+| minSubtotal | Decimal? | Subtotal minimo al que aplica |
+| isActive | Boolean | Vigente o no |
+
 ---
 
 ## Roles y Permisos
+
+Permisos vigentes segun los guards del backend (`@Roles('ADMIN')`) y el `proxy.ts` del frontend. Nota: `MODERATOR` existe como valor del enum `UserRole`, pero ningun endpoint lo autoriza hoy — las acciones de staff exigen `ADMIN`.
 
 | Accion | CUSTOMER | MODERATOR | ADMIN |
 |--------|----------|-----------|-------|
@@ -145,13 +204,12 @@
 | Crear pedidos | ✅ | ✅ | ✅ |
 | Ver sus pedidos | ✅ | ✅ | ✅ |
 | Gestionar direcciones propias | ✅ | ✅ | ✅ |
-| Ver todos los pedidos | ❌ | ✅ | ✅ |
-| Crear/editar productos | ❌ | ✅ | ✅ |
-| Crear/editar categorias | ❌ | ✅ | ✅ |
-| Crear/editar marcas | ❌ | ✅ | ✅ |
-| Cambiar estado de pedidos | ❌ | ✅ | ✅ |
+| Ver todos los pedidos | ❌ | ❌ | ✅ |
+| Crear/editar productos | ❌ | ❌ | ✅ |
+| Crear/editar categorias/marcas | ❌ | ❌ | ✅ |
+| Cambiar estado de pedidos | ❌ | ❌ | ✅ |
 | Gestionar usuarios | ❌ | ❌ | ✅ |
-| Ver estadisticas | ❌ | ✅ | ✅ |
+| Ver estadisticas | ❌ | ❌ | ✅ |
 | Configuracion del sistema | ❌ | ❌ | ✅ |
 
 ---
@@ -175,23 +233,8 @@ PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED
 
 ---
 
-## Estructura de API Routes
+## API (backend NestJS)
 
-```
-src/app/api/
-├── auth/
-│   ├── register/route.ts
-│   └── login/route.ts
-├── users/
-│   └── route.ts
-├── categories/
-│   └── route.ts
-├── brands/
-│   └── route.ts
-├── products/
-│   └── route.ts
-├── addresses/
-│   └── route.ts
-└── orders/
-    └── route.ts
-```
+Este repo **no** tiene `src/app/api/`: las API routes de Next fueron eliminadas en la migracion. Todos los endpoints viven en el repo hermano `basictech-api` (NestJS, `:3001`, sin prefijo `/api`, Swagger en `/docs`) y el frontend los consume via `src/lib/api.ts`.
+
+Modulos del backend (`basictech-api/src/`): `auth`, `products`, `catalog` (categories/brands), `addresses`, `orders`, `checkout`, `webhook`, `upload`, `admin`, `users`, `coupons`, `wishlist`, `reviews`, `config` y `email`. El detalle de endpoints, metodos y accesos esta en [PAGES.md](./PAGES.md) y en el README de `basictech-api`.

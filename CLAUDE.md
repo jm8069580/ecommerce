@@ -8,16 +8,17 @@ BasicTechShop is an e-commerce application for computer products. This repo is t
 
 ### Nuevo enfoque: migración del backend a NestJS
 
-El backend (antes implementado como API routes de Next.js + Prisma + NextAuth + Stripe) está **migrado a un API independiente en NestJS**: `../../nest/basictech-api`.
+El backend (antes implementado como API routes de Next.js + Prisma + NextAuth + Stripe) está **migrado a un API independiente en NestJS**: `../basictech-api`.
 
 - Mismo modelo de datos (Prisma/PostgreSQL `basictech_shop`).
 - Auth en Nest con **JWT** (access 15m + refresh 7d) en lugar de NextAuth.
 - El frontend consume `http://localhost:3001` (API Nest) vía `src/lib/api.ts` (cliente fetch con JWT en localStorage + auto-refresh single-flight). Las API routes de Next (`src/app/api/*`) fueron eliminadas.
 
-Estado de la migración:
-- ✅ Migrado a Nest: auth (register/login/refresh/me), products, catalog (categories/brands), orders, addresses, checkout/Stripe + webhook, upload/Cloudinary, admin dashboard, admin users.
-- ✅ Frontend conectado al API Nest (`http://localhost:3001`) y eliminadas las API routes de Next (`src/app/api/*`) y NextAuth.
-- ⚠️ No crear features nuevas en Next; implementar en Nest (`../../nest/basictech-api`) y consumirlas con el cliente `src/lib/api.ts`.
+Estado de la migración: **completada** (documentada en la Fase 5 del Plan de Calidad, 15/12/2026).
+- ✅ Migrado a Nest: auth (register/login/refresh/me/preferencias/forgot/reset/change), products, catalog (categories/brands), orders, addresses, checkout/Stripe + webhook, upload/Cloudinary, admin dashboard/orders, users, coupons, wishlist, reviews y config de tienda.
+- ✅ Frontend conectado al API Nest (`http://localhost:3001`, sin prefijo `/api`) y eliminadas las API routes de Next (`src/app/api/*` no existe) y NextAuth. Sin datos mock en producción: todo va por la API real vía los stores de Zustand.
+- ⚠️ No crear features nuevas de backend en Next; implementar en Nest (`../basictech-api`) y consumirlas con el cliente `src/lib/api.ts`.
+- Seguridad y validación (Fases 3–4): contraseña fuerte espejo del backend, Playwright desktop+móvil (axe 0 violaciones) y flujo checkout→webhook→orden/email validado e2e en local con Mailpit.
 
 Auth en el frontend:
 - `src/stores/auth-store.ts` (Zustand) expone `user`, `status` y `init/login/register/logout`.
@@ -36,20 +37,20 @@ src/components/
 ├── home/        # HeroBanner, CategoryGrid, FeaturedProducts, BrandSection
 ├── products/    # ProductCard, ProductGrid, FilterSidebar, filters
 ├── cart/        # CartItem, CartSummary, StripeCheckoutButton
-├── checkout/    # ShippingForm, PaymentForm, OrderSummary
+├── checkout/    # OrderSummary (el pago lo maneja Stripe vía la API)
 ├── admin/       # AdminSidebar, AdminHeader, StatsCard, ImageUpload
 ├── profile/     # ProfileSidebar, ProfileMobileNav
-├── providers/   # ThemeProvider, SessionProvider (next-themes/next-auth)
+├── providers/   # ThemeProvider (next-themes), AuthProvider (auth JWT propio)
 └── ui/          # shadcn/ui components
 ```
 
 ### Data Layer
-- `src/data/mock-products.ts` - Products, categories, brands (todavía usado por BrandSection, CategoryFilter, BrandFilter, checkout)
-- `src/data/mock-user.ts` - User profile, addresses, orders, favorites
-- `src/data/mock-admin.ts` - Admin stats, users, payments
+- `src/lib/api.ts` - Cliente HTTP único: `fetch` a `NEXT_PUBLIC_API_URL` (default `http://localhost:3001`), JWT en `localStorage`, refresh single-flight ante 401 (cookies `auth_token`/`auth_role` solo para el guard `src/proxy.ts`)
+- `src/stores/` - Stores Zustand que consumen la API: `auth-store`, `products-store`, `cart-store`, `user-store` (perfil/direcciones/pedidos), `admin-store`, `config-store`, `coupons-store`, `reviews-store`, `wishlist-store`
 - `src/types/index.ts` - Core interfaces (Product, Category, CartItem, FilterState)
+- `src/test/fixtures.ts` - Fixtures solo para tests unitarios (no datos de producción)
 
-> Nota: algunos componentes/páginas aún usan datos mock (checkout, favorites, admin/payments, filtros de marca/categoría). Verificar antes de asumir datos reales. Los datos reales vienen de las API routes (`/api/*`).
+> No hay datos mock en producción: `src/data/` quedó vacío tras la migración y ninguna página usa datos estáticos (checkout, favorites, admin/payments y filtros consumen la API Nest). Los datos reales vienen de `basictech-api` (`/products`, `/auth/*`, `/orders`, etc., sin prefijo `/api`).
 
 ### Styling System
 - Tailwind CSS v4 with CSS variables in OKLCH color space
@@ -76,11 +77,11 @@ src/components/
 
 ## Project Plan
 
-See `/docs/PLAN.md` for the original implementation plan. El plan actual es la migración del backend a NestJS (`../../nest/basictech-api`).
+See `/docs/PLAN.md` for the implementation plan and `/docs/PLAN-CALIDAD.md` for the quality plan (Fases 1–5 cerradas; Fase 6 despliegue pendiente). Backend: `../basictech-api`.
 
 ## Rules
 
 - Al momento de crear datos nuevos no uses Modales, usa paginas dedicadas para los formularios 
-- no uses server actions, usa Route handlers
+- no uses server actions ni route handlers de Next (este repo no tiene `src/app/api/*`); las features de backend van en Nest (`../basictech-api`) y se consumen vía `src/lib/api.ts`
 - para manejo de estado global usa Zustand
 - para formularios usar react-hook-form y zod
