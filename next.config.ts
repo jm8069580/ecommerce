@@ -51,7 +51,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   // Imagen standalone para Docker de producción (`node .next/standalone/server.js`).
-  output: "standalone",
+  // En Vercel no se usa (allí construye su propio adaptador) y en Next 16.3+
+  // `output: "standalone"` puede romper el build de Vercel; se desactiva allí.
+  output: process.env.VERCEL ? undefined : "standalone",
   // No anunciar el framework (X-Powered-By).
   poweredByHeader: false,
   images: {

@@ -142,6 +142,7 @@ src/
 - [Páginas y API](./docs/PAGES.md) - Rutas del frontend y endpoints Nest consumidos
 - [Plan de Calidad](./docs/PLAN-CALIDAD.md) - Fases 1–6, gates y criterios ISO/IEC 25010
 - [Checklist de Aceptación](./docs/CHECKLIST-ACEPTACION.md) - Validación manual (Fase 4)
+- [Despliegue (Vercel + Render + Cloudinary)](./docs/DEPLOY.md) - Variables de entorno y pasos de producción
 - Backend: [`../basictech-api/README.md`](../basictech-api/README.md) y su `CLAUDE.md`
 
 ## Licencia
