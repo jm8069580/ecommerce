@@ -55,7 +55,7 @@
     "tailwind-merge": "^3.4.0",
     "tsx": "^4.21.0",
     "zod": "^4.3.4",
-    "zustand": "^5.0.9"
+    "zustand": "^5.1.0"
   },
   "overrides": {
     "effect": "^3.22.6"
